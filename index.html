@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dilfuza Kāng lǎo shī - Xitoy Tili</title>
+    
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Import Map for React and Lucide Icons -->
+    <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.2.0",
+        "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+        "lucide-react": "https://esm.sh/lucide-react@0.263.1"
+      }
+    }
+    </script>
+    
+    <!-- Babel for compiling JSX in browser -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="root"></div>
+
+    <script type="text/babel" data-type="module">
+        import React, { useState, useEffect } from 'react';
+        import { createRoot } from 'react-dom/client';
+        import { Volume2, Info, Loader2, Sparkles, MessageSquare, Key } from 'lucide-react';
+
+        // Component to render a single Chinese character with highlighted radical strokes
+        const HanziViewer = ({ char, manualRadicalStrokes }) => {
+            const [characterData, setCharacterData] = useState(null);
+            const [loading, setLoading] = useState(true);
+            const [error, setError] = useState(false);
+            
+            useEffect(() => {
+                const fetchData = async () => {
+                    try {
+                        setLoading(true);
+                        // Using hanzi-writer-data to get accurate stroke paths
+                        const response = await fetch(`https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0/${char}.json`);
+                        if (!response.ok) throw new Error('Failed to load');
+                        const data = await response.json();
+                        setCharacterData(data);
+                        setError(false);
+                    } catch (err) {
+                        console.error(`Error loading data for ${char}:`, err);
+                        setError(true);
+                    } finally {
+                        setLoading(false);
+                    }
+                };
+
+                fetchData();
+            }, [char]);
+
+            if (loading) return <div className="h-32 w-32 md:h-40 md:w-40 flex items-center justify-center text-slate-300"><Loader2 className="animate-spin" size={32} /></div>;
+            if (error || !characterData) return <div className="text-8xl md:text-9xl font-serif text-slate-800 mb-4">{char}</div>;
+
+            const strokesToHighlight = manualRadicalStrokes || characterData.radStrokes || [];
+
+            return (
+                <div className="relative">
+                    <svg 
+                        viewBox="0 0 1024 1024" 
+                        className="w-32 h-32 md:w-40 md:h-40 mb-4 cursor-pointer overflow-visible"
+                    >
+                        <g transform="translate(0, 900) scale(1, -1)">
+                            {characterData.strokes.map((strokePath, index) => {
+                                const isRadical = strokesToHighlight.includes(index);
+                                return (
+                                    <path
+                                        key={index}
+                                        d={strokePath}
+                                        fill={isRadical ? "#ec4899" : "#374151"} 
+                                        className={`transition-colors duration-300 ${isRadical ? 'drop-shadow-sm' : ''}`}
+                                    />
+                                );
+                            })}
+                        </g>
+                    </svg>
+                </div>
+            );
+        };
+
+        const ChineseLearningApp = () => {
+            const [speaking, setSpeaking] = useState(null);
+            const [aiContent, setAiContent] = useState({});
+            const [aiLoading, setAiLoading] = useState({});
+            const [userApiKey, setUserApiKey] = useState("");
+            const [showKeyInput, setShowKeyInput] = useState(false);
+
+            const cards = [
+                // --- BATCH 1 (Image 2 - 你好...) ---
+                { id: 101, char: "你", pinyin: "nǐ", uzbekMeaning: "Sen", radical: "亻", radicalPinyin: "dān rén", radicalAudio: "单人", radicalNameUzbek: "Tik turgan odam", radicalNameEn: "Standing person", manualRadicalStrokes: [0, 1], highlightColor: "text-pink-500" },
+                { id: 102, char: "好", pinyin: "hǎo", uzbekMeaning: "Yaxshi", radical: "女", radicalPinyin: "nǚ", radicalNameUzbek: "Ayol", radicalNameEn: "Female", manualRadicalStrokes: [0, 1, 2], highlightColor: "text-pink-500" },
+                { id: 103, char: "叫", pinyin: "jiào", uzbekMeaning: "Atalmoq / Chaqirmoq", radical: "口", radicalPinyin: "kǒu", radicalNameUzbek: "Og'iz", radicalNameEn: "Mouth", manualRadicalStrokes: [0, 1, 2], highlightColor: "text-pink-500" },
+                { id: 104, char: "名", pinyin: "míng", uzbekMeaning: "Ism", radical: "夕", radicalPinyin: "xī", radicalNameUzbek: "Kechki payt / Quyosh botishi", radicalNameEn: "Sunset", manualRadicalStrokes: [0, 1, 2], highlightColor: "text-pink-500" },
+                { id: 105, char: "字", pinyin: "zì", uzbekMeaning: "So'z / Ieroglif", radical: "宀", radicalPinyin: "bǎo", radicalNameUzbek: "Tom (uyning tomi)", radicalNameEn: "Roof with chimney", manualRadicalStrokes: [0, 1, 2], highlightColor: "text-pink-500" },
+                { id: 106, char: "您", pinyin: "nín", uzbekMeaning: "Siz (Hurmat bilan)", radical: "心", radicalPinyin: "xīn", radicalNameUzbek: "Yurak", radicalNameEn: "Heart", manualRadicalStrokes: [7, 8, 9, 10], highlightColor: "text-pink-500" },
+
+                // --- ORIGINAL BATCH (今每...) ---
+                { id: 1, char: "今", pinyin: "jīn", uzbekMeaning: "Bugun / Hozir", radical: "人", radicalPinyin: "rén", radicalNameUzbek: "Cho'zilayotgan odam (Odam)", radicalNameEn: "Stretching person", manualRadicalStrokes: [0, 1], highlightColor: "text-pink-500" },
+                { id: 2, char: "每", pinyin: "měi", uzbekMeaning: "Har bir", radical: "母", radicalPinyin: "mǔ", radicalNameUzbek: "Ona", radicalNameEn: "Mother", manualRadicalStrokes: [2, 3, 4, 5, 6], highlightColor: "text-pink-500" },
+                { id: 3, char: "明", pinyin: "míng", uzbekMeaning: "Yorug' / Oydin", radical: "日", radicalPinyin: "rì", radicalNameUzbek: "Quyosh", radicalNameEn: "Sun", manualRadicalStrokes: [0, 1, 2, 3], highlightColor: "text-pink-500" },
+                { id: 4, char: "服", pinyin: "fú", uzbekMeaning: "Kiyim / Xizmat", radical: "月", radicalPinyin: "yuè", radicalNameUzbek: "Tana / Go'sht", radicalNameEn: "Flesh", note: "Ko'rinishi 'Oy' (yuè) kabi, lekin aslida 'Go'sht' (ròu) ma'nosini bildiradi.", manualRadicalStrokes: [0, 1, 2, 3], highlightColor: "text-pink-500" },
+                { id: 5, char: "岁", pinyin: "suì", uzbekMeaning: "Yosh (yillar)", radical: "山", radicalPinyin: "shān", radicalNameUzbek: "Tog'", radicalNameEn: "Mountain", manualRadicalStrokes: [0, 1, 2], highlightColor: "text-pink-500" },
+                { id: 6, char: "现", pinyin: "xiàn", uzbekMeaning: "Hozir / Paydo bo'lmoq", radical: "王", radicalPinyin: "wáng", radicalNameUzbek: "Nefrit / Qimmatbaho tosh", radicalNameEn: "Jade", note: "Ko'rinishi 'Qirol' (wáng) kabi, lekin aslida 'Nefrit' (yù) ma'nosini bildiradi.", manualRadicalStrokes: [0, 1, 2, 3], highlightColor: "text-pink-500" },
+
+                // --- BATCH 2 (语码...) ---
+                { id: 201, char: "语", pinyin: "yǔ", uzbekMeaning: "Til / Nutq", radical: "讠", radicalPinyin: "yán", radicalNameUzbek: "So'z / Nutq", radicalNameEn: "Speech", manualRadicalStrokes: [0, 1], highlightColor: "text-pink-500" },
+                { id: 202, char: "码", pinyin: "mǎ", uzbekMeaning: "Kod / Raqam", radical: "石", radicalPinyin: "shí", radicalNameUzbek: "Tosh", radicalNameEn: "Rock", manualRadicalStrokes: [0, 1, 2, 3, 4], highlightColor: "text-pink-500" },
+                { id: 203, char: "常", pinyin: "cháng", uzbekMeaning: "Tez-tez / Doimiy", radical: "⺌", radicalPinyin: "xiǎo", radicalNameUzbek: "Kichik", radicalNameEn: "Small", manualRadicalStrokes: [0, 1, 2], highlightColor: "text-pink-500" },
+                { id: 204, char: "的", pinyin: "de", uzbekMeaning: "-ning (qo'shimcha)", radical: "白", radicalPinyin: "bái", radicalNameUzbek: "Oq", radicalNameEn: "White", manualRadicalStrokes: [0, 1, 2, 3, 4], highlightColor: "text-pink-500" },
+                { id: 205, char: "都", pinyin: "dōu", uzbekMeaning: "Hamma / Hammasi", radical: "阝", radicalPinyin: "ěr", radicalAudio: "耳", radicalNameUzbek: "Shahar (Quloq)", radicalNameEn: "Ear", manualRadicalStrokes: [8, 9], highlightColor: "text-pink-500" },
+                { id: 206, char: "级", pinyin: "jí", uzbekMeaning: "Daraja / Sinf", radical: "纟", radicalPinyin: "sī", radicalNameUzbek: "Ipak", radicalNameEn: "Silk", manualRadicalStrokes: [0, 1, 2], highlightColor: "text-pink-500" },
+
+                // --- BATCH 3 (和爸...) ---
+                { id: 301, char: "和", pinyin: "hé", uzbekMeaning: "Va / Bilan", radical: "禾", radicalPinyin: "hé", radicalNameUzbek: "Maysa / Ko'chat", radicalNameEn: "Seedling", manualRadicalStrokes: [0, 1, 2, 3, 4], highlightColor: "text-pink-500" },
+                { id: 302, char: "爸", pinyin: "bà", uzbekMeaning: "Ota", radical: "父", radicalPinyin: "fù", radicalNameUzbek: "Ota", radicalNameEn: "Father", manualRadicalStrokes: [0, 1, 2, 3], highlightColor: "text-pink-500" },
+                { id: 303, char: "这", pinyin: "zhè", uzbekMeaning: "Bu", radical: "辶", radicalPinyin: "zǒu", radicalAudio: "走", radicalNameUzbek: "Harakat / Yurish", radicalNameEn: "Movement", manualRadicalStrokes: [4, 5, 6], highlightColor: "text-pink-500" },
+                { id: 304, char: "没", pinyin: "méi", uzbekMeaning: "Yo'q", radical: "氵", radicalPinyin: "sān diǎn shuǐ", radicalAudio: "三点水", radicalNameUzbek: "Suv (Uch tomchi suv)", radicalNameEn: "Water", manualRadicalStrokes: [0, 1, 2], highlightColor: "text-pink-500" },
+                { id: 305, char: "差", pinyin: "chà", uzbekMeaning: "Farq / Yomon", radical: "羊", radicalPinyin: "yáng", radicalNameUzbek: "Qo'y", radicalNameEn: "Sheep", manualRadicalStrokes: [0, 1, 2, 3, 4, 5], highlightColor: "text-pink-500" },
+                { id: 306, char: "国", pinyin: "guó", uzbekMeaning: "Davlat / Mamlakat", radical: "囗", radicalPinyin: "wéi", radicalNameUzbek: "O'ralgan joy", radicalNameEn: "Enclosure", manualRadicalStrokes: [0, 1, 7], highlightColor: "text-pink-500" },
+
+                // --- NEW BATCH 4 (48 Characters) ---
+                // Image f15ed9
+                { id: 401, char: "律", pinyin: "lǜ", uzbekMeaning: "Qonun", radical: "彳", radicalPinyin: "shuāng rén", radicalAudio: "双人", radicalNameUzbek: "Ikki kishi (Qadam)", radicalNameEn: "Two people", highlightColor: "text-pink-500" },
+                { id: 402, char: "师", pinyin: "shī", uzbekMeaning: "O'qituvchi", radical: "巾", radicalPinyin: "jīn", radicalNameUzbek: "Sochiq", radicalNameEn: "Napkin", manualRadicalStrokes: [2, 3, 4, 5], highlightColor: "text-pink-500" },
+                { id: 403, char: "独", pinyin: "dú", uzbekMeaning: "Yolg'iz", radical: "犭", radicalPinyin: "quǎn", radicalAudio: "犬", radicalNameUzbek: "Hayvon", radicalNameEn: "Animal", highlightColor: "text-pink-500" },
+                { id: 404, char: "雪", pinyin: "xuě", uzbekMeaning: "Qor", radical: "雨", radicalPinyin: "yǔ", radicalNameUzbek: "Yomg'ir", radicalNameEn: "Rain", highlightColor: "text-pink-500" },
+                { id: 405, char: "黑", pinyin: "hēi", uzbekMeaning: "Qora", radical: "灬", radicalPinyin: "sì diǎn", radicalAudio: "四点", radicalNameUzbek: "Olov / Issiqlik", radicalNameEn: "Heat", manualRadicalStrokes: [8, 9, 10, 11], highlightColor: "text-pink-500" },
+                { id: 406, char: "刻", pinyin: "kè", uzbekMeaning: "Chorak / O'ymoq", radical: "刂", radicalPinyin: "dāo", radicalAudio: "刀", radicalNameUzbek: "Uzun pichoq", radicalNameEn: "Long knife", highlightColor: "text-pink-500" },
+                
+                // Image f15eb1
+                { id: 407, char: "床", pinyin: "chuáng", uzbekMeaning: "Karavot", radical: "广", radicalPinyin: "guǎng", radicalNameUzbek: "Boshpana", radicalNameEn: "Shelter", highlightColor: "text-pink-500" },
+                { id: 408, char: "饭", pinyin: "fàn", uzbekMeaning: "Ovqat / Guruch", radical: "饣", radicalPinyin: "shí", radicalNameUzbek: "Ovqat", radicalNameEn: "Food", highlightColor: "text-pink-500" },
+                { id: 409, char: "放", pinyin: "fàng", uzbekMeaning: "Qo'ymoq", radical: "方", radicalPinyin: "fāng", radicalNameUzbek: "Kvadrat", radicalNameEn: "Square", manualRadicalStrokes: [0, 1, 2, 3], highlightColor: "text-pink-500" },
+                { id: 410, char: "睡", pinyin: "shuì", uzbekMeaning: "Uxlamoq", radical: "目", radicalPinyin: "mù", radicalNameUzbek: "Ko'z", radicalNameEn: "Eye", highlightColor: "text-pink-500" },
+                { id: 411, char: "校", pinyin: "xiào", uzbekMeaning: "Maktab", radical: "木", radicalPinyin: "mù", radicalNameUzbek: "Yog'och", radicalNameEn: "Wood", highlightColor: "text-pink-500" },
+                { id: 412, char: "路", pinyin: "lù", uzbekMeaning: "Yo'l", radical: "足", radicalPinyin: "zú", radicalNameUzbek: "Oyoq", radicalNameEn: "Foot", highlightColor: "text-pink-500" },
+                
+                // Image f15e74
+                { id: 413, char: "地", pinyin: "dì", uzbekMeaning: "Yer", radical: "土", radicalPinyin: "tǔ", radicalNameUzbek: "Tuproq", radicalNameEn: "Soil", highlightColor: "text-pink-500" },
+                { id: 414, char: "友", pinyin: "yǒu", uzbekMeaning: "Do'st", radical: "又", radicalPinyin: "yòu", radicalNameUzbek: "Yana", radicalNameEn: "Again", highlightColor: "text-pink-500" },
+                { id: 415, char: "色", pinyin: "sè", uzbekMeaning: "Rang", radical: "⺈", radicalPinyin: "dāo", radicalAudio: "刀", radicalNameUzbek: "Pichoq", radicalNameEn: "Folding knife", manualRadicalStrokes: [0, 1], highlightColor: "text-pink-500" },
+                { id: 416, char: "粉", pinyin: "fěn", uzbekMeaning: "Pushti / Kukun", radical: "米", radicalPinyin: "mǐ", radicalNameUzbek: "Guruch", radicalNameEn: "Rice", highlightColor: "text-pink-500" },
+                { id: 417, char: "影", pinyin: "yǐng", uzbekMeaning: "Film / Soya", radical: "彡", radicalPinyin: "shān", radicalAudio: "衫", radicalNameUzbek: "Bezak", radicalNameEn: "Ornament", highlightColor: "text-pink-500" },
+                { id: 418, char: "衬", pinyin: "chèn", uzbekMeaning: "Astar / Ko'ylak", radical: "衤", radicalPinyin: "yī", radicalNameUzbek: "Kiyim", radicalNameEn: "Clothing", highlightColor: "text-pink-500" },
+                
+                // Image f15b75
+                { id: 419, char: "穿", pinyin: "chuān", uzbekMeaning: "Kiymoq", radical: "穴", radicalPinyin: "xué", radicalNameUzbek: "G'or", radicalNameEn: "Cave", highlightColor: "text-pink-500" },
+                { id: 420, char: "短", pinyin: "duǎn", uzbekMeaning: "Qisqa", radical: "矢", radicalPinyin: "shǐ", radicalNameUzbek: "O'q", radicalNameEn: "Arrow", highlightColor: "text-pink-500" },
+                { id: 421, char: "颜", pinyin: "yán", uzbekMeaning: "Rang / Yuz", radical: "页", radicalPinyin: "yè", radicalNameUzbek: "Sahifa / Yuz", radicalNameEn: "Page", highlightColor: "text-pink-500" },
+                { id: 422, char: "拉", pinyin: "lā", uzbekMeaning: "Tortmoq", radical: "扌", radicalPinyin: "shǒu", radicalAudio: "手", radicalNameUzbek: "Qo'l", radicalNameEn: "Hand", highlightColor: "text-pink-500" },
+                { id: 423, char: "英", pinyin: "yīng", uzbekMeaning: "Qahramon / Ingliz", radical: "艹", radicalPinyin: "cǎo", radicalNameUzbek: "O't / Maysa", radicalNameEn: "Grass", highlightColor: "text-pink-500" },
+                { id: 424, char: "起", pinyin: "qǐ", uzbekMeaning: "Turmoq / Boshlamoq", radical: "走", radicalPinyin: "zǒu", radicalNameUzbek: "Yurmoq", radicalNameEn: "Walk", highlightColor: "text-pink-500" },
+                
+                // Image f15b34
+                { id: 425, char: "数", pinyin: "shù", uzbekMeaning: "Raqam", radical: "攵", radicalPinyin: "wén", radicalAudio: "文", radicalNameUzbek: "Yozuv", radicalNameEn: "Writing", highlightColor: "text-pink-500" },
+                { id: 426, char: "欢", pinyin: "huān", uzbekMeaning: "Xursand", radical: "欠", radicalPinyin: "qiàn", radicalNameUzbek: "Qarzdor / Esnamoq", radicalNameEn: "Owe", highlightColor: "text-pink-500" },
+                { id: 427, char: "喜", pinyin: "xǐ", uzbekMeaning: "Yoqtirmoq", radical: "士", radicalPinyin: "shì", radicalNameUzbek: "Olim", radicalNameEn: "Scholar", manualRadicalStrokes: [0, 1, 2], highlightColor: "text-pink-500" },
+                { id: 428, char: "问", pinyin: "wèn", uzbekMeaning: "So'ramoq", radical: "门", radicalPinyin: "mén", radicalNameUzbek: "Eshik", radicalNameEn: "Door", highlightColor: "text-pink-500" },
+                { id: 429, char: "等", pinyin: "děng", uzbekMeaning: "Kutmoq", radical: "⺮", radicalPinyin: "zhú", radicalAudio: "竹", radicalNameUzbek: "Bambuk", radicalNameEn: "Bamboo", highlightColor: "text-pink-500" },
+                { id: 430, char: "铁", pinyin: "tiě", uzbekMeaning: "Temir", radical: "钅", radicalPinyin: "jīn", radicalNameUzbek: "Metall", radicalNameEn: "Metal", highlightColor: "text-pink-500" },
+                
+                // Image f15af7
+                { id: 431, char: "病", pinyin: "bìng", uzbekMeaning: "Kasal", radical: "疒", radicalPinyin: "bìng", radicalNameUzbek: "Kasallik", radicalNameEn: "Disease", highlightColor: "text-pink-500" },
+                { id: 432, char: "炒", pinyin: "chǎo", uzbekMeaning: "Qovurmoq", radical: "火", radicalPinyin: "huǒ", radicalNameUzbek: "Olov", radicalNameEn: "Fire", highlightColor: "text-pink-500" },
+                { id: 433, char: "爱", pinyin: "ài", uzbekMeaning: "Sevgi", radical: "爫", radicalPinyin: "zhǎo", radicalNameUzbek: "Panja", radicalNameEn: "Claw", highlightColor: "text-pink-500" },
+                { id: 434, char: "弹", pinyin: "tán", uzbekMeaning: "Chalmoq", radical: "弓", radicalPinyin: "gōng", radicalNameUzbek: "Yoy", radicalNameEn: "Bow", highlightColor: "text-pink-500" },
+                { id: 435, char: "加", pinyin: "jiā", uzbekMeaning: "Qo'shmoq", radical: "力", radicalPinyin: "lì", radicalNameUzbek: "Kuch", radicalNameEn: "Strength", highlightColor: "text-pink-500" },
+                { id: 436, char: "视", pinyin: "shì", uzbekMeaning: "Ko'rish", radical: "礻", radicalPinyin: "shì", radicalNameUzbek: "Marosim", radicalNameEn: "Ritual", manualRadicalStrokes: [0, 1, 2, 3], highlightColor: "text-pink-500" },
+                
+                // Image f15ab5
+                { id: 437, char: "周", pinyin: "zhōu", uzbekMeaning: "Hafta", radical: "冂", radicalPinyin: "tóng", radicalNameUzbek: "Chegara", radicalNameEn: "Border", manualRadicalStrokes: [0, 1], highlightColor: "text-pink-500" },
+                { id: 438, char: "物", pinyin: "wù", uzbekMeaning: "Narsa", radical: "牛", radicalPinyin: "niú", radicalNameUzbek: "Sigir", radicalNameEn: "Cow", highlightColor: "text-pink-500" },
+                { id: 439, char: "贵", pinyin: "guì", uzbekMeaning: "Qimmat", radical: "贝", radicalPinyin: "bèi", radicalNameUzbek: "Chig'anoq", radicalNameEn: "Shell", highlightColor: "text-pink-500" },
+                { id: 440, char: "冷", pinyin: "lěng", uzbekMeaning: "Sovuq", radical: "冫", radicalPinyin: "liǎng diǎn shuǐ", radicalAudio: "两点水", radicalNameUzbek: "Muz", radicalNameEn: "Ice", highlightColor: "text-pink-500" },
+                { id: 441, char: "房", pinyin: "fáng", uzbekMeaning: "Xona", radical: "户", radicalPinyin: "hù", radicalNameUzbek: "Xonadon", radicalNameEn: "Household", highlightColor: "text-pink-500" },
+                { id: 442, char: "忙", pinyin: "máng", uzbekMeaning: "Band", radical: "忄", radicalPinyin: "xīn", radicalNameUzbek: "Hissiyot", radicalNameEn: "Feeling", highlightColor: "text-pink-500" },
+                
+                // Image f15a5c
+                { id: 443, char: "厅", pinyin: "tīng", uzbekMeaning: "Zal", radical: "厂", radicalPinyin: "chǎng", radicalNameUzbek: "Jar", radicalNameEn: "Cliff", highlightColor: "text-pink-500" },
+                { id: 444, char: "辆", pinyin: "liàng", uzbekMeaning: "Mashina (dona)", radical: "车", radicalPinyin: "chē", radicalNameUzbek: "Transport", radicalNameEn: "Vehicle", highlightColor: "text-pink-500" },
+                { id: 445, char: "站", pinyin: "zhàn", uzbekMeaning: "Bekat", radical: "立", radicalPinyin: "lì", radicalNameUzbek: "Turmoq", radicalNameEn: "Stand", highlightColor: "text-pink-500" },
+                { id: 446, char: "鞋", pinyin: "xié", uzbekMeaning: "Oyoq kiyim", radical: "革", radicalPinyin: "gé", radicalNameUzbek: "Charm", radicalNameEn: "Leather", highlightColor: "text-pink-500" },
+                { id: 447, char: "步", pinyin: "bù", uzbekMeaning: "Qadam", radical: "止", radicalPinyin: "zhǐ", radicalNameUzbek: "To'xtamoq", radicalNameEn: "Stop", highlightColor: "text-pink-500" },
+                { id: 448, char: "虾", pinyin: "xiā", uzbekMeaning: "Qisqichbaqa", radical: "虫", radicalPinyin: "chóng", radicalNameUzbek: "Hasharot", radicalNameEn: "Insect", highlightColor: "text-pink-500" }
+            ];
+
+            const speak = (text, type, id) => {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.lang = 'zh-CN';
+                    utterance.rate = 0.8;
+                    utterance.onstart = () => setSpeaking(`${type}-${id}`);
+                    utterance.onend = () => setSpeaking(null);
+                    window.speechSynthesis.speak(utterance);
+                } else {
+                    alert("Sizning brauzeringiz matnni ovozga aylantirishni qo'llab-quvvatlamaydi.");
+                }
+            };
+
+            const generateSentence = async (id, char) => {
+                if (!userApiKey) {
+                    setShowKeyInput(true);
+                    alert("AI funksiyasini ishlatish uchun Google Gemini API kalitini kiriting (sahifaning pastki qismida).");
+                    return;
+                }
+
+                if (aiContent[id]) return;
+
+                setAiLoading(prev => ({ ...prev, [id]: true }));
+                
+                try {
+                    const prompt = `Create a simple Chinese sentence using the character "${char}" suitable for HSK level 1-2 learners. Also translate it to Uzbek. Return ONLY a JSON object with this structure: { "chinese": "sentence characters", "pinyin": "sentence pinyin", "uzbek": "uzbek translation" }. Do not use markdown code blocks.`;
+                    
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${userApiKey}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: prompt }] }],
+                            generationConfig: {
+                                responseMimeType: "application/json"
+                            }
+                        })
+                    });
+
+                    if (!response.ok) throw new Error('API request failed');
+
+                    const data = await response.json();
+                    const textResult = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                    
+                    if (textResult) {
+                        const result = JSON.parse(textResult);
+                        setAiContent(prev => ({ ...prev, [id]: result }));
+                    }
+                } catch (error) {
+                    console.error("AI Generation failed:", error);
+                    alert("Xato yuz berdi. API kalitini tekshiring.");
+                } finally {
+                    setAiLoading(prev => ({ ...prev, [id]: false }));
+                }
+            };
+
+            return (
+                <div className="min-h-screen bg-gray-50 p-4 md:p-8 font-sans pb-24">
+                    <div className="max-w-6xl mx-auto">
+                        
+                        {/* Header */}
+                        <header className="text-center mb-10 flex justify-center">
+                            <div className="bg-white py-8 px-8 md:px-16 rounded-3xl border border-slate-200 shadow-sm max-w-4xl w-full relative overflow-hidden">
+                                <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400"></div>
+                                <div className="relative z-10">
+                                    <h1 className="text-3xl md:text-5xl font-extrabold mb-3 text-slate-800 tracking-tight">
+                                        Xitoy Tili Ierogliflari va Radikallari
+                                    </h1>
+                                    <div className="inline-block bg-pink-50/50 rounded-full px-8 py-3 border border-pink-200 shadow-sm mt-3">
+                                        <p className="text-pink-700 text-lg md:text-xl font-medium tracking-wide">
+                                            Dilfuza Kāng lǎo shī bilan xitoy tilini o'rganmiz
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </header>
+
+                        {/* Grid */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {cards.map((card) => (
+                                <div 
+                                    key={card.id} 
+                                    className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow duration-300 flex flex-col"
+                                >
+                                    {/* Main Character Area */}
+                                    <div className="p-6 flex flex-col items-center justify-center bg-white border-b border-slate-100 relative group"
+                                         onClick={() => speak(card.char, 'char', card.id)}>
+                                        <div className="absolute top-4 right-4 text-slate-300 group-hover:text-blue-500 transition-colors">
+                                            <Volume2 size={24} />
+                                        </div>
+                                        <div className="mt-2 relative z-10">
+                                            <HanziViewer 
+                                                char={card.char} 
+                                                manualRadicalStrokes={card.manualRadicalStrokes}
+                                            />
+                                        </div>
+                                        <div className="text-2xl text-slate-400 font-medium mb-1 mt-[-10px]">{card.pinyin}</div>
+                                        <div className="text-xl text-slate-800 font-semibold">{card.uzbekMeaning}</div>
+                                    </div>
+
+                                    {/* Radical Section */}
+                                    <div className="p-4 bg-slate-50 flex items-center justify-between z-20 relative">
+                                        <div 
+                                            className="flex items-center space-x-4 cursor-pointer p-2 rounded-lg hover:bg-white hover:shadow-sm transition-all w-full"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                speak(card.radicalAudio || card.radical, 'radical', card.id);
+                                            }}
+                                        >
+                                            <div className="flex-shrink-0 w-16 h-20 flex flex-col items-center justify-center border border-slate-200 rounded-lg bg-white py-1">
+                                                <span className={`text-3xl ${card.highlightColor} font-serif mb-1`}>{card.radical}</span>
+                                                <span className="text-sm text-slate-500 font-sans font-medium">{card.radicalPinyin}</span>
+                                            </div>
+                                            <div className="flex-1">
+                                                <div className="text-xs text-slate-400 uppercase tracking-wider font-bold mb-1">Radikal (Asos)</div>
+                                                <div className="text-lg font-bold text-slate-700 leading-tight">
+                                                    {card.radicalNameUzbek}
+                                                </div>
+                                                {/* English Meaning - Added here */}
+                                                <div className="text-sm text-slate-400 font-medium leading-tight mt-0.5">
+                                                    {card.radicalNameEn}
+                                                </div>
+                                                {speaking === `radical-${card.id}` && (
+                                                    <span className="text-xs text-pink-500 animate-pulse font-medium">O'qilmoqda...</span>
+                                                )}
+                                            </div>
+                                            <div className="text-slate-300">
+                                                <Volume2 size={20} />
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* AI Section */}
+                                    <div className="px-4 pb-4 pt-0 bg-slate-50">
+                                        <button
+                                            onClick={() => generateSentence(card.id, card.char)}
+                                            disabled={aiLoading[card.id] || aiContent[card.id]}
+                                            className={`w-full flex items-center justify-center gap-2 text-sm font-medium py-2 px-3 rounded-lg border transition-all ${
+                                                aiContent[card.id] 
+                                                    ? "bg-purple-50 text-purple-700 border-purple-200 cursor-default" 
+                                                    : "bg-white text-slate-600 border-slate-200 hover:bg-purple-50 hover:text-purple-600 hover:border-purple-200"
+                                            }`}
+                                        >
+                                            {aiLoading[card.id] ? (
+                                                <Loader2 size={16} className="animate-spin" />
+                                            ) : aiContent[card.id] ? (
+                                                <><MessageSquare size={16} /> AI Jumla</>
+                                            ) : (
+                                                <><Sparkles size={16} /> AI Jumla tuzish</>
+                                            )}
+                                        </button>
+
+                                        {aiContent[card.id] && (
+                                            <div className="mt-2 p-3 bg-white rounded-lg border border-purple-100 shadow-sm">
+                                                <div className="text-lg text-slate-800 font-medium mb-1">{aiContent[card.id].chinese}</div>
+                                                <div className="text-sm text-slate-500 mb-1">{aiContent[card.id].pinyin}</div>
+                                                <div className="text-sm text-purple-600 font-medium">{aiContent[card.id].uzbek}</div>
+                                                <button 
+                                                    onClick={() => speak(aiContent[card.id].chinese, 'sentence', card.id)}
+                                                    className="mt-2 text-xs flex items-center gap-1 text-slate-400 hover:text-purple-600 transition-colors"
+                                                >
+                                                    <Volume2 size={14} /> Tinglash
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Note Section */}
+                                    {card.note && (
+                                        <div className="px-4 pb-4 pt-0 bg-slate-50">
+                                            <div className="flex items-start gap-2 text-xs text-slate-500 bg-white border border-slate-200 p-2 rounded">
+                                                <Info size={14} className="mt-0.5 flex-shrink-0 text-blue-400" />
+                                                <span>{card.note}</span>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* Footer & Settings */}
+                        <footer className="mt-12 text-center text-slate-400 text-sm pb-8 border-t border-slate-100 pt-8">
+                            <p className="mb-4">Ovozli yordamchi brauzeringizning "Speech Synthesis" texnologiyasidan foydalanadi.</p>
+                            
+                            {/* API Key Input for Standalone Usage */}
+                            <div className="max-w-md mx-auto bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+                                <div 
+                                    className="flex items-center justify-center gap-2 text-slate-500 cursor-pointer hover:text-slate-700 mb-2"
+                                    onClick={() => setShowKeyInput(!showKeyInput)}
+                                >
+                                    <Key size={16} />
+                                    <span>AI Sozlamalari (AI Settings)</span>
+                                </div>
+                                
+                                {showKeyInput && (
+                                    <div className="animate-in fade-in slide-in-from-top-2">
+                                        <p className="text-xs text-slate-400 mb-2">
+                                            AI funksiyasini ishlatish uchun Google Gemini API kalitini kiriting (ixtiyoriy).
+                                        </p>
+                                        <input 
+                                            type="password" 
+                                            placeholder="Google Gemini API Key..."
+                                            value={userApiKey}
+                                            onChange={(e) => setUserApiKey(e.target.value)}
+                                            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-100"
+                                        />
+                                    </div>
+                                )}
+                            </div>
+                        </footer>
+
+                    </div>
+                </div>
+            );
+        };
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(<ChineseLearningApp />);
+    </script>
+</body>
+</html>
